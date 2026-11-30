@@ -40,9 +40,9 @@ class FakeGatoHistory():
     def __init__(self, accessoryType, accessory, storage= None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.accessory, self.accessoryName, self.accessoryType = accessory, accessory.display_name, accessoryType
-        self.memorySize, self.minutes, self.currentEntry = 2048, 10, 1
+        self.memorySize, self.minutes, self.currentEntry = 2016, 10, 1
         self.entriesPerDay = int((60 / self.minutes) * 24)  # 144 for 10-min intervals
-        self.retentionLimit = 14 * self.entriesPerDay       # 2016 entries
+        self.retentionLimit = 14 * self.entriesPerDay       # 2048 entries
         self.firstEntry = self.lastEntry = self.usedMemory = self.refTime = self.memoryAddress = 0
         self.setTime = self.restarted = True
         self.history = deque(maxlen=self.memorySize)
@@ -75,7 +75,7 @@ class FakeGatoHistory():
                 time.sleep(0.05)
             else:
                 logging.warning("Timeout waiting for storage to load.")
-        
+                
         config = self.ACCESSORY_CONFIG.get(self.accessoryType)
         if config:
             self.accessoryType116 = config['type116']
@@ -207,8 +207,11 @@ class FakeGatoHistory():
         # Append actual entry (deque automatically drops oldest if maxlen exceeded)
         self.history.append(entry)
         self.usedMemory = len(self.history)
-        self.firstEntry = max(0, self.lastEntry - self.usedMemory + 1)
         self.lastEntry += 1
+        # Entry addresses are contiguous through lastEntry. Calculate the
+        # retained window after advancing it, since appending to a full deque
+        # has already evicted the oldest item.
+        self.firstEntry = max(0, self.lastEntry - self.usedMemory + 1)
         entryTime = self.format32(entry['time'] - (EPOCH_OFFSET + self.refTime))
         #entryTime = self.format32(entry['time'] - self.refTime - EPOCH_OFFSET)
         refTime = self.format32(self.refTime)
@@ -221,10 +224,6 @@ class FakeGatoHistory():
         if self.storage is not None:
             self.save()
 
-        # Automatically prune if history exceeds retention
-        if len(self.history) > getattr(self, "retentionLimit", 2016):
-            self.pruneSentHistory()
-        
     def save(self):
         if self.loaded:
             data = {
@@ -285,8 +284,10 @@ class FakeGatoHistory():
         self.loaded = True
 
     def getCurrentHistoryEntries(self):
-        # ensure that currentEntry is always in range after load
-        if self.currentEntry < self.firstEntry or self.currentEntry > self.lastEntry:
+        # If the requested position predates the retained window, start at
+        # the oldest retained data entry. A position beyond lastEntry means
+        # the client is caught up, so leave it unchanged and return no data.
+        if self.currentEntry < self.firstEntry:
             self.currentEntry = self.firstEntry + 1
         # Build dataStream efficiently using a list of strings
         dataStream_parts = []
@@ -326,7 +327,14 @@ class FakeGatoHistory():
             self.transfer = False
             sendStream = ''.join(dataStream_parts)
             logging.info(f"Sending {num_entries_to_send} entries to HomeKit from {sent_from} to {sent_to}")
-            return self.hexToBase64(sendStream)
+            response = self.hexToBase64(sendStream)
+            # Keep up to the 14-day retention window. Once full, reset only
+            # after constructing and encoding a response through the newest
+            # entry successfully.
+            if (len(self.history) >= self.retentionLimit
+                    and self.currentEntry > self.lastEntry):
+                self.pruneSentHistory()
+            return response
         else:
             self.transfer = False
             logging.info("No history entries sent to HomeKit (nothing to send).")
