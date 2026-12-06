@@ -754,33 +754,7 @@
     "CurrentVerticalTiltAngle",
     "TargetVerticalTiltAngle"]
   },
-"Weather": {
-  "UUID": "E863F001-079E-48FF-8F27-9C2605A29F52",
-  "RequiredCharacteristics": [
-    "CurrentTemperature",
-    "CurrentRelativeHumidity",
-    "AtmosphericPressure"],
-  "OptionalCharacteristics": [
-      "Name"]
-  },
-"EveRoom": {
-  "UUID": "E863F002-079E-48FF-8F27-9C2605A29F52",
-  "RequiredCharacteristics": [
-    "Temperature",
-    "Humidity"],
-  "OptionalCharacteristics": [
-    "Name",
-    "AirQuality",
-    "EveAirQuality",
-    "EveAirParticalDensity"]
-    },
-"SoilHumidity": {
-  "UUID": "00000082-0000-1000-8000-0026BB765291",
-  "RequiredCharacteristics": [
-    "CurrentRelativeHumidity"],
-  "OptionalCharacteristics": [
-    "Name"]
-  },
+
 "AtmosphericPressureSensor": {
   "UUID": "E863F00A-079E-48FF-8F27-9C2605A29F52",
   "RequiredCharacteristics": [
@@ -798,30 +772,5 @@
     "SetTime"],
   "OptionalCharacteristics": [
    "Name"]
-  },
-  "EveDegree": {
-    "UUID":"E863F00A-079E-48FF-8F27-9C2605A29F52",
-    "RequiredCharacteristics": [
-      "Humidity",
-      "AtmosphericPressure",
-      "Temperature",
-      "EveAirQuality"],
-      "OptionalCharacteristics": [
-        "EveAirParticalDensity",
-        "Elevation"]
-  },
-  "PowerSensor": {
-    "UUID": "BE737D07-E3D6-493E-B171-0F92D4EB6423",
-    "RequiredCharacteristics": [
-      "CurrentConsumption",
-      "TotalConsumption"
-      ],
-      "OptionalCharacteristics": [
-      "Name",
-      "ResetTotal",
-      "Voltage",
-      "Ampere"
-      ]
   }
 }
-
